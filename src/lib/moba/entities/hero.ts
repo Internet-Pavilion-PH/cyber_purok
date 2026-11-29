@@ -188,6 +188,7 @@ export class Hero {
    */
   public dispose() {
     this.uiTexture?.dispose();
+    this.headAnchor?.dispose();
     this.heroLight?.dispose();
     this.heroShadowGen?.dispose();
     this.animGroups.forEach((group) => group.dispose());
@@ -274,11 +275,19 @@ export class Hero {
   }
 
   private attachOverheadBars(mesh: BABYLON.AbstractMesh) {
-    this.uiTexture = GUI.AdvancedDynamicTexture.CreateFullscreenUI("HeroUI", true, this.scene);
+    this.uiTexture = GUI.AdvancedDynamicTexture.CreateFullscreenUI(
+      `HeroUI_${this.config.name}_${Date.now()}`,
+      true,
+      this.scene,
+      undefined,
+      true,
+    );
 
     const stack = new GUI.StackPanel("overheadStack");
-    stack.width = "120px";
-    stack.height = "42px";
+    stack.widthInPixels = 120;
+    stack.heightInPixels = 42;
+    stack.scaleX = 1;
+    stack.scaleY = 1;
     stack.isVertical = true;
 
     this.nameLabel = new GUI.TextBlock("heroName");
@@ -287,7 +296,9 @@ export class Hero {
     this.nameLabel.fontSize = 14;
     this.nameLabel.fontFamily = "Segoe UI, sans-serif";
     this.nameLabel.fontStyle = "bold";
-    this.nameLabel.resizeToFit = true;
+    this.nameLabel.resizeToFit = false;
+    this.nameLabel.widthInPixels = 120;
+    this.nameLabel.heightInPixels = 18;
     this.nameLabel.textHorizontalAlignment = GUI.Control.HORIZONTAL_ALIGNMENT_CENTER;
     this.nameLabel.paddingBottom = "4px";
     this.nameLabel.shadowColor = "#000000";
@@ -295,30 +306,31 @@ export class Hero {
 
     // HP Bar
     const hpBg = new GUI.Rectangle("hpBg");
-    hpBg.width = "100%";
-    hpBg.height = "8px";
+    hpBg.widthInPixels = 120;
+    hpBg.heightInPixels = 8;
+    hpBg.clipContent = true;
     hpBg.background = "#1a1a1a";
     hpBg.thickness = 0;
     hpBg.cornerRadius = 2;
 
     this.healthBarFill = new GUI.Rectangle("hpFill");
-    this.healthBarFill.width = "100%";
-    this.healthBarFill.height = "100%";
+    this.healthBarFill.widthInPixels = 120;
+    this.healthBarFill.heightInPixels = 8;
     this.healthBarFill.background = "#2ecc71";
     this.healthBarFill.horizontalAlignment = GUI.Control.HORIZONTAL_ALIGNMENT_LEFT;
     hpBg.addControl(this.healthBarFill);
 
     // Mana Bar
     const manaBg = new GUI.Rectangle("manaBg");
-    manaBg.width = "100%";
-    manaBg.height = "5px";
+    manaBg.widthInPixels = 120;
+    manaBg.heightInPixels = 5;
     manaBg.background = "#1a1a1a";
     manaBg.thickness = 0;
     manaBg.cornerRadius = 2;
 
     this.manaBarFill = new GUI.Rectangle("manaFill");
-    this.manaBarFill.width = "100%";
-    this.manaBarFill.height = "100%";
+    this.manaBarFill.widthInPixels = 120;
+    this.manaBarFill.heightInPixels = 5;
     this.manaBarFill.background = "#3498db";
     this.manaBarFill.horizontalAlignment = GUI.Control.HORIZONTAL_ALIGNMENT_LEFT;
     manaBg.addControl(this.manaBarFill);
@@ -418,12 +430,12 @@ export class Hero {
 
     if (this.healthBarFill && curMaxHp > 0) {
       const hpPct = Math.max(0, Math.min(100, (state.currentHp / curMaxHp) * 100));
-      this.healthBarFill.width = `${hpPct}%`;
+      this.healthBarFill.widthInPixels = 120 * hpPct / 100;
     }
 
     if (this.manaBarFill && curMaxMana > 0) {
       const manaPct = Math.max(0, Math.min(100, (state.currentMana / curMaxMana) * 100));
-      this.manaBarFill.width = `${manaPct}%`;
+      this.manaBarFill.widthInPixels = 120 * manaPct / 100;
     }
   }
 

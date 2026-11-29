@@ -1,4 +1,5 @@
 import * as BABYLON from "@babylonjs/core";
+import { SceneOptimizer, SceneOptimizerOptions } from "@babylonjs/core/Misc/sceneOptimizer";
 import { CustomLoadingScreen } from "$lib/v1/CustomLoadingScreen";
 import type { Hero } from "$lib/moba/entities/hero";
 import type { HeroPresetName } from "$lib/moba/entities/heroConfig";
@@ -79,6 +80,17 @@ export const bootGameRuntime = (deps: GameRuntimeDeps) => {
     isGameLive,
   });
 
+  const sceneOptimizer = new SceneOptimizer(
+    scene.scene,
+    SceneOptimizerOptions.HighDegradationAllowed(60),
+    false,
+  );
+
+  sceneOptimizer.onNewOptimizationAppliedObservable.add((optimization) => {
+    console.log("Render optimization:", optimization.getDescription());
+  });
+  sceneOptimizer.start();
+
   onSceneReady(scene);
   scene.scene.activeCamera = scene.camera;
   scene.camera.attachControl(canvas, true);
@@ -105,6 +117,7 @@ export const bootGameRuntime = (deps: GameRuntimeDeps) => {
   return () => {
     window.removeEventListener("resize", handleResize);
     canvas.removeEventListener("wheel", handleWheel);
+    sceneOptimizer.dispose();
     remoteHeroes.setLocalHero(null);
     remoteHeroes.disposeAll();
     scene.scene.dispose();

@@ -48,6 +48,45 @@
       (typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches));
 
   let gameSeconds = $state(0);
+  let joystickBase: HTMLDivElement | null = $state(null);
+  let joystickPointerId: number | null = $state(null);
+  let joystickKnobX = $state(0);
+  let joystickKnobY = $state(0);
+
+  const joystickRadius = 32;
+
+  const updateJoystick = (event: PointerEvent) => {
+    if (!joystickBase || event.pointerId !== joystickPointerId) return;
+
+    const rect = joystickBase.getBoundingClientRect();
+    const dx = event.clientX - (rect.left + rect.width / 2);
+    const dy = event.clientY - (rect.top + rect.height / 2);
+    const distance = Math.hypot(dx, dy);
+    const scale = distance > joystickRadius ? joystickRadius / distance : 1;
+    const x = dx * scale;
+    const y = dy * scale;
+
+    joystickKnobX = x;
+    joystickKnobY = y;
+    onMoveInput?.({ x: x / joystickRadius, y: -y / joystickRadius });
+  };
+
+  const startJoystick = (event: PointerEvent) => {
+    if (!joystickBase) return;
+
+    joystickPointerId = event.pointerId;
+    joystickBase.setPointerCapture?.(event.pointerId);
+    updateJoystick(event);
+  };
+
+  const stopJoystick = (event: PointerEvent) => {
+    if (event.pointerId !== joystickPointerId) return;
+
+    joystickPointerId = null;
+    joystickKnobX = 0;
+    joystickKnobY = 0;
+    onMoveInput?.({ x: 0, y: 0 });
+  };
 
   $effect(() => {
     const intervalId = window.setInterval(() => {
@@ -85,6 +124,24 @@
     connectionState={serverConnectionState}
     onReconnect={onReconnect}
   />
+
+  {#if isMobile}
+    <div
+      bind:this={joystickBase}
+      class="joystick"
+      role="application"
+      aria-label="Movement joystick"
+      onpointerdown={startJoystick}
+      onpointermove={updateJoystick}
+      onpointerup={stopJoystick}
+      onpointercancel={stopJoystick}
+    >
+      <div
+        class="joystick-knob"
+        style={`transform: translate(${joystickKnobX}px, ${joystickKnobY}px)`}
+      ></div>
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -114,10 +171,44 @@
     align-self: flex-start;
   }
 
+  .joystick {
+    position: absolute;
+    left: 24px;
+    bottom: 24px;
+    width: 112px;
+    height: 112px;
+    border: 1px solid rgba(255, 255, 255, 0.38);
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.22);
+    box-shadow: inset 0 0 24px rgba(255, 255, 255, 0.08);
+    pointer-events: auto;
+    touch-action: none;
+    user-select: none;
+    z-index: 4;
+  }
+
+  .joystick-knob {
+    position: absolute;
+    left: 32px;
+    top: 32px;
+    width: 48px;
+    height: 48px;
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.24);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
+    will-change: transform;
+  }
+
   @media (max-width: 640px) {
     .minimap-group {
       top: 10px;
       left: 10px;
+    }
+
+    .joystick {
+      left: 18px;
+      bottom: 18px;
     }
   }
 </style>

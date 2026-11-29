@@ -24,6 +24,8 @@
     defaultGameCameraConfig,
     focusCameraOn,
     resetGameCameraToTarget,
+    configureFixedGameCamera,
+    configureThirdPersonCamera,
   } from "$lib/moba/input/cameraController";
   import { detectMobile } from "$lib/moba/input/mobileInput";
   import { createKeyboardController } from "$lib/moba/input/keyboard";
@@ -99,6 +101,8 @@
   let isServerConnected = $state(false);
   let serverConnectionState = $state<"preparing" | "connecting" | "connected" | "disconnected">("preparing");
   let keyboardController = $state<ReturnType<typeof createKeyboardController> | null>(null);
+  let thirdPersonMode = $state(false);
+  let thirdPersonObserver: BABYLON.Observer<BABYLON.Scene> | null = null;
 
   const remoteHeroes = new RemoteHeroes({
     getScene: () => sceneRef,
@@ -110,6 +114,42 @@
   const resetGameCameraToHero = () => {
     if (!gameCamera || !heroMesh) return;
     resetGameCameraToTarget(gameCamera, heroMesh.position.clone(), defaultGameCameraConfig);
+  };
+
+  const toggleThirdPersonCamera = () => {
+    if (!sceneRef || !gameCamera || !heroMesh || !canvas) return;
+
+    thirdPersonMode = !thirdPersonMode;
+
+    if (thirdPersonObserver) {
+      sceneRef.onBeforeRenderObservable.remove(thirdPersonObserver);
+      thirdPersonObserver = null;
+    }
+
+    if (thirdPersonMode) {
+      configureThirdPersonCamera(gameCamera, heroMesh.position);
+      thirdPersonObserver = sceneRef.onBeforeRenderObservable.add(() => {
+        if (!heroMesh || !gameCamera) return;
+        const target = heroMesh.absolutePosition.clone();
+        target.y += 12;
+
+        const yaw = heroMesh.rotation.y;
+        const backOffset = new BABYLON.Vector3(
+          -Math.sin(yaw) * 55 * Math.cos(gameCamera.beta),
+          55 * Math.sin(gameCamera.beta),
+          -Math.cos(yaw) * 55 * Math.cos(gameCamera.beta),
+        );
+
+        gameCamera.setTarget(target);
+        gameCamera.alpha = BABYLON.Scalar.NormalizeRadians(yaw + Math.PI);
+        gameCamera.beta = Math.PI / 3;
+        gameCamera.radius = 55;
+        gameCamera.position.copyFrom(target.add(backOffset));
+      });
+    } else {
+      configureFixedGameCamera(gameCamera, canvas);
+      resetGameCameraToHero();
+    }
   };
 
   const preventGameWheel: EventListener = (event) => {
@@ -135,14 +175,6 @@
     if (!nextText) return;
 
     multiplayerController.sendChat(nextText, playerName, clientUserId);
-    chatMessages = [
-      ...chatMessages,
-      {
-        id: `chat-${Date.now()}-${clientUserId}`,
-        author: playerName,
-        text: nextText,
-      },
-    ].slice(-5);
   };
 
   const inputController = createHeroInputController({
@@ -152,6 +184,7 @@
     getMobileMoveVector: () => mobileMoveVector,
     setMobileMoveVector: (input) => (mobileMoveVector = input),
     resetGameCameraToHero,
+    toggleThirdPersonCamera,
     focusCameraOn: (point) => {
       if (!gameCamera) return;
       focusCameraOn(gameCamera, point);

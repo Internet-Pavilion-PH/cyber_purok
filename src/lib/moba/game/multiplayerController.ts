@@ -179,7 +179,18 @@ export const createMultiplayerController = (deps: MultiplayerControllerDeps) => 
   };
 
   const sendChat = (text: string, playerName: string, clientUserId: string) => {
-    socket?.sendChat(text, playerName, clientUserId);
+    const sent = socket?.sendChat(text, playerName, clientUserId);
+    if (!sent) return;
+
+    const nextMessages = [
+      ...currentChatMessages,
+      {
+        id: `chat-${Date.now()}-${clientUserId}`,
+        author: playerName,
+        text: text.trim(),
+      },
+    ].slice(-5);
+    syncChat(nextMessages);
   };
 
   return { connect, close, sendChat };

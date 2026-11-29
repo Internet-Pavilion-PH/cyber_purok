@@ -82,31 +82,33 @@ export const bootGameRuntime = (deps: GameRuntimeDeps) => {
   let hardwareScalingLevel = 1;
   let qualityTimer: ReturnType<typeof setInterval> | null = null;
 
-  qualityTimer = setInterval(() => {
-    const fps = engine.getFps();
+  if (isMobile) {
+    qualityTimer = setInterval(() => {
+      const fps = engine.getFps();
 
-    if (fps < 45 && hardwareScalingLevel < 4) {
-      hardwareScalingLevel = Math.min(4, hardwareScalingLevel + 0.25);
-      engine.setHardwareScalingLevel(hardwareScalingLevel);
+      if (fps < 45 && hardwareScalingLevel < 4) {
+        hardwareScalingLevel = Math.min(4, hardwareScalingLevel + 0.25);
+        engine.setHardwareScalingLevel(hardwareScalingLevel);
 
-      if (hardwareScalingLevel >= 1.5) {
-        scene.scene.shadowsEnabled = false;
-        scene.scene.lights.forEach((light) => {
-          (light as BABYLON.Light & { shadowEnabled?: boolean }).shadowEnabled = false;
-        });
+        if (hardwareScalingLevel >= 1.5) {
+          scene.scene.shadowsEnabled = false;
+          scene.scene.lights.forEach((light) => {
+            (light as BABYLON.Light & { shadowEnabled?: boolean }).shadowEnabled = false;
+          });
+        }
+      } else if (fps >= 60 && hardwareScalingLevel > 1) {
+        hardwareScalingLevel = Math.max(1, hardwareScalingLevel - 0.25);
+        engine.setHardwareScalingLevel(hardwareScalingLevel);
+
+        if (hardwareScalingLevel < 1.5) {
+          scene.scene.shadowsEnabled = true;
+          scene.scene.lights.forEach((light) => {
+            (light as BABYLON.Light & { shadowEnabled?: boolean }).shadowEnabled = true;
+          });
+        }
       }
-    } else if (fps >= 60 && hardwareScalingLevel > 1) {
-      hardwareScalingLevel = Math.max(1, hardwareScalingLevel - 0.25);
-      engine.setHardwareScalingLevel(hardwareScalingLevel);
-
-      if (hardwareScalingLevel < 1.5) {
-        scene.scene.shadowsEnabled = true;
-        scene.scene.lights.forEach((light) => {
-          (light as BABYLON.Light & { shadowEnabled?: boolean }).shadowEnabled = true;
-        });
-      }
-    }
-  }, 1000);
+    }, 1000);
+  }
 
   onSceneReady(scene);
   scene.scene.activeCamera = scene.camera;

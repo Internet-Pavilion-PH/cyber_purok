@@ -258,7 +258,7 @@ export class MultiplayerSocket {
   }
 
   sendChat(text: string, senderName = "Hero", senderId?: string) {
-    if (!this.socket || this.socket.readyState !== WebSocket.OPEN || !text.trim()) return;
+    if (!this.socket || this.socket.readyState !== WebSocket.OPEN || !text.trim()) return false;
 
     this.socket.send(
       JSON.stringify({
@@ -269,6 +269,7 @@ export class MultiplayerSocket {
         ts: Date.now(),
       } satisfies ChatMessage),
     );
+    return true;
   }
 
   sendMove(moveX = 0, moveY = 0, yaw = 0) {

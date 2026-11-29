@@ -79,6 +79,24 @@ export function resetGameCameraToTarget(
   camera.upVector = BABYLON.Vector3.Up();
 }
 
+export function configureThirdPersonCamera(
+camera: BABYLON.ArcRotateCamera,
+  target: BABYLON.Vector3,
+) {
+  camera.lowerAlphaLimit = null;
+  camera.upperAlphaLimit = null;
+  camera.lowerBetaLimit = 0.25;
+  camera.upperBetaLimit = Math.PI / 2.05;
+  camera.lowerRadiusLimit = 30;
+  camera.upperRadiusLimit = 220;
+  camera.radius = 55;
+  camera.beta = Math.PI / 3;
+  camera.inertia = 0.15;
+  camera.panningSensibility = 0;
+  camera.inputs.clear();
+  camera.setTarget(target.clone());
+  camera.upVector = BABYLON.Vector3.Up();
+}
 /**
  * Recenters camera target smoothly or instantly.
  */

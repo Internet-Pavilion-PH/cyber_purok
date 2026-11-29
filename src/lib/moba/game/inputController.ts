@@ -11,6 +11,7 @@ export type HeroInputControllerDeps = {
   setMobileMoveVector: (input: { x: number; y: number }) => void;
   resetGameCameraToHero: () => void;
   focusCameraOn: (point: { x: number; z: number }) => void;
+  toggleThirdPersonCamera: () => void;
 };
 
 export const createHeroInputController = (deps: HeroInputControllerDeps) => {
@@ -23,6 +24,11 @@ export const createHeroInputController = (deps: HeroInputControllerDeps) => {
 
     if (key === "1") {
       deps.resetGameCameraToHero();
+      return;
+    }
+
+    if (key === "5") {
+      deps.toggleThirdPersonCamera();
       return;
     }
 

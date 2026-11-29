@@ -1,5 +1,4 @@
 import * as BABYLON from "@babylonjs/core";
-import { SceneOptimizer, SceneOptimizerOptions } from "@babylonjs/core/Misc/sceneOptimizer";
 import { CustomLoadingScreen } from "$lib/v1/CustomLoadingScreen";
 import type { Hero } from "$lib/moba/entities/hero";
 import type { HeroPresetName } from "$lib/moba/entities/heroConfig";
@@ -80,16 +79,34 @@ export const bootGameRuntime = (deps: GameRuntimeDeps) => {
     isGameLive,
   });
 
-  const sceneOptimizer = new SceneOptimizer(
-    scene.scene,
-    SceneOptimizerOptions.HighDegradationAllowed(60),
-    false,
-  );
+  let hardwareScalingLevel = 1;
+  let qualityTimer: ReturnType<typeof setInterval> | null = null;
 
-  sceneOptimizer.onNewOptimizationAppliedObservable.add((optimization) => {
-    console.log("Render optimization:", optimization.getDescription());
-  });
-  sceneOptimizer.start();
+  qualityTimer = setInterval(() => {
+    const fps = engine.getFps();
+
+    if (fps < 45 && hardwareScalingLevel < 4) {
+      hardwareScalingLevel = Math.min(4, hardwareScalingLevel + 0.25);
+      engine.setHardwareScalingLevel(hardwareScalingLevel);
+
+      if (hardwareScalingLevel >= 1.5) {
+        scene.scene.shadowsEnabled = false;
+        scene.scene.lights.forEach((light) => {
+          (light as BABYLON.Light & { shadowEnabled?: boolean }).shadowEnabled = false;
+        });
+      }
+    } else if (fps >= 60 && hardwareScalingLevel > 1) {
+      hardwareScalingLevel = Math.max(1, hardwareScalingLevel - 0.25);
+      engine.setHardwareScalingLevel(hardwareScalingLevel);
+
+      if (hardwareScalingLevel < 1.5) {
+        scene.scene.shadowsEnabled = true;
+        scene.scene.lights.forEach((light) => {
+          (light as BABYLON.Light & { shadowEnabled?: boolean }).shadowEnabled = true;
+        });
+      }
+    }
+  }, 1000);
 
   onSceneReady(scene);
   scene.scene.activeCamera = scene.camera;
@@ -117,7 +134,7 @@ export const bootGameRuntime = (deps: GameRuntimeDeps) => {
   return () => {
     window.removeEventListener("resize", handleResize);
     canvas.removeEventListener("wheel", handleWheel);
-    sceneOptimizer.dispose();
+    if (qualityTimer) clearInterval(qualityTimer);
     remoteHeroes.setLocalHero(null);
     remoteHeroes.disposeAll();
     scene.scene.dispose();

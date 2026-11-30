@@ -230,6 +230,11 @@
     "url": "/audio/banner-audio.m4a"
   },
   {
+    "kind": "binary",
+    "name": "shara-audio",
+    "url": "/audio/shara-audio.m4a"
+  },
+  {
     "kind": "texture",
     "name": "cyberPurokLogo",
     "url": "/images/cyber_purok2.png"

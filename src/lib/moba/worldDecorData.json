@@ -37,7 +37,7 @@
 
     "signofthetimes-glow": { "file": "signofthetimes-glow-opt.glb", "position": [230, 1, 62], "scale": 170, "rotationY": "Math.PI / -2.5" },
 
-    "floorplan": { "file": "manilalights-opt.glb", "position": [-37, 1, 226], "scale": 22, "rotationY": "Math.PI / 1"}
+    "floorplan": { "file": "manilalights-opt.glb", "position": [-37, 1, 226], "scale": 22, "rotationY": "Math.PI / 1",  "soundTitle": "shara-audio"}
   },
   
   "trees": [

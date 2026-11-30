@@ -30,6 +30,7 @@
     "bukid": { "file": "bukid.glb", "position": [260, 1, 374], "scale": 800, "rotationY":"Math.PI / 4"},
     "cottage": { "file": "cottage.glb", "position": [260, 1, 374], "scale": 1 },
     "fountain2": { "file": "Fountain.glb", "position": [266, 1, 292], "scale": 3, "soundTitle": "fieldAmbient", "collidable": true },
+    "ledpcb": { "file": "ledpcb.glb", "position": [381, 1, 191], "scale": 200 },
     "basketStore": { "file": "Yellowbasketstore.glb", "position": [410, 1, 304], "scale": 3 },
     "zebra": { "file": "zebra.glb", "position": [465, 1, 170], "scale": 10, "rotationY": "Math.PI / -1" },
     "salawaki1": { "file": "salawaki.glb", "position": [103, 10, 434], "scale": 0.65, "rotationY": "Math.PI / -3" },

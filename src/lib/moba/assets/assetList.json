@@ -204,6 +204,12 @@
     "fileName": "manilalights-opt.glb"
   },
   {
+    "kind": "mesh",
+    "name": "ledpcb",
+    "rootUrl": "/world/",
+    "fileName": "ledpcb.glb"
+  },
+  {
     "kind": "binary",
     "name": "fieldAmbient",
     "url": "https://kolown.net/storage/library/audio/field/bbc_fast-flowi_nhu0510424.mp3"

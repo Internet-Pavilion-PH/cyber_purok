@@ -219,6 +219,11 @@
     "url": "https://kolown.net/storage/library/audio/diskoral/PIKAHI BIRAHI CHACHAHI( SONGLYRICS).mp3"
   },
   {
+    "kind": "binary",
+    "name": "banner-audio",
+    "url": "/audio/banner-audio.m4a"
+  },
+  {
     "kind": "texture",
     "name": "cyberPurokLogo",
     "url": "/images/cyber_purok2.png"

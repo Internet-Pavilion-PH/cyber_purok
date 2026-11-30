@@ -70,6 +70,16 @@
     "maxDistance": 50
   },
   {
+    "id": "pcb-billboard",
+    "position": { "x": 371, "y": 20, "z": 181 },
+    "title": "LED Matrix PCB",
+    "description": "model by Roan",
+    "width": 48,
+    "height": 24,
+    "offsetY": 10,
+    "maxDistance": 30
+  },
+  {
     "id": "Roger-billboard",
     "position": { "x": 108, "y": 30, "z": 50 },
     "title": "Rogermond",

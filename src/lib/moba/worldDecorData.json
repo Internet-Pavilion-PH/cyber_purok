@@ -37,7 +37,6 @@
 
     "signofthetimes-glow": { "file": "signofthetimes-glow-opt.glb", "position": [230, 1, 62], "scale": 170, "rotationY": "Math.PI / -2.5" },
     
-    "crate5": { "file": "crate.glb", "position": [31, 1, 329], "scale": 50, "rotationY": "Math.PI / -1",  "soundTitle": "shara-audio" },
     "floorplan": { "file": "manilalights-opt.glb", "position": [-37, 1, 226], "scale": 22, "rotationY": "Math.PI / 1"}
   },
   

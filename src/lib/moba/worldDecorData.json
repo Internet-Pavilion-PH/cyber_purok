@@ -25,14 +25,14 @@
     
     "WP3-kirk": { "file": "JoelTower.glb", "position": [-171, -2, 398], "scale": 90, "rotationY": "Math.PI / -2" },
 
+    "salawakiIsda": { "file": "salawaki_isda-optimized.glb", "position": [212, 0, -273], "scale": 0.4, "rotationY": "Math.PI / -4" },
+
     "bukid": { "file": "bukid.glb", "position": [260, 1, 374], "scale": 800, "rotationY":"Math.PI / 4"},
     "cottage": { "file": "cottage.glb", "position": [260, 1, 374], "scale": 1 },
-    "salawakiIsda": { "file": "salawaki_isda-optimized.glb", "position": [226, 0, -261], "scale": 0.4, "rotationY": "Math.PI / -2.5" },
     "fountain2": { "file": "Fountain.glb", "position": [266, 1, 292], "scale": 3, "soundTitle": "fieldAmbient", "collidable": true },
     "basketStore": { "file": "Yellowbasketstore.glb", "position": [410, 1, 304], "scale": 3 },
-    "zebra": { "file": "zebra.glb", "position": [465, 1, 170], "scale": 10 },
+    "zebra": { "file": "zebra.glb", "position": [465, 1, 170], "scale": 10, "rotationY": "Math.PI / -1" },
     "salawaki1": { "file": "salawaki.glb", "position": [103, 10, 434], "scale": 0.65, "rotationY": "Math.PI / -3" },
-    
 
     "signofthetimes-glow": { "file": "signofthetimes-glow-opt.glb", "position": [230, 1, 62], "scale": 170, "rotationY": "Math.PI / -2.5" },
 

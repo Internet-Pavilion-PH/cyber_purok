@@ -36,8 +36,9 @@
     "salawaki1": { "file": "salawaki.glb", "position": [103, 10, 434], "scale": 0.65, "rotationY": "Math.PI / -3" },
 
     "signofthetimes-glow": { "file": "signofthetimes-glow-opt.glb", "position": [230, 1, 62], "scale": 170, "rotationY": "Math.PI / -2.5" },
-
-    "floorplan": { "file": "manilalights-opt.glb", "position": [-37, 1, 226], "scale": 22, "rotationY": "Math.PI / 1",  "soundTitle": "shara-audio"}
+    
+    "crate5": { "file": "crate.glb", "position": [31, 1, 329], "scale": 50, "rotationY": "Math.PI / -1",  "soundTitle": "shara-audio" },
+    "floorplan": { "file": "manilalights-opt.glb", "position": [-37, 1, 226], "scale": 22, "rotationY": "Math.PI / 1"}
   },
   
   "trees": [

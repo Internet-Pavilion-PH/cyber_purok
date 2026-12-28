@@ -25,10 +25,12 @@
     focusCameraOn,
     resetGameCameraToTarget,
     configureFixedGameCamera,
+    configureMobileFollowCamera,
     configureThirdPersonCamera,
   } from "$lib/moba/input/cameraController";
   import { detectMobile } from "$lib/moba/input/mobileInput";
   import { createKeyboardController } from "$lib/moba/input/keyboard";
+  import { createGamepadController } from "$lib/moba/input/joysticks";
   import Ui_Moba from "$lib/moba/Ui_Moba.svelte";
   import GameIntroScene from "$lib/components/GameIntroScene.svelte";
 
@@ -101,8 +103,11 @@
   let isServerConnected = $state(false);
   let serverConnectionState = $state<"preparing" | "connecting" | "connected" | "disconnected">("preparing");
   let keyboardController = $state<ReturnType<typeof createKeyboardController> | null>(null);
+  let gamepadController = $state<ReturnType<typeof createGamepadController> | null>(null);
+  let gamepadFollowCamera = $state(false);
   let thirdPersonMode = $state(false);
   let thirdPersonObserver: BABYLON.Observer<BABYLON.Scene> | null = null;
+  let gamepadFollowObserver: BABYLON.Observer<BABYLON.Scene> | null = null;
 
   const remoteHeroes = new RemoteHeroes({
     getScene: () => sceneRef,
@@ -134,14 +139,17 @@
         target.y += 12;
 
         const yaw = heroMesh.rotation.y;
+        const horizontalDistance = 55 * Math.cos(gameCamera.beta);
         const backOffset = new BABYLON.Vector3(
-          -Math.sin(yaw) * 55 * Math.cos(gameCamera.beta),
+          Math.sin(yaw) * horizontalDistance,
           55 * Math.sin(gameCamera.beta),
-          -Math.cos(yaw) * 55 * Math.cos(gameCamera.beta),
+          Math.cos(yaw) * horizontalDistance,
         );
 
         gameCamera.setTarget(target);
-        gameCamera.alpha = BABYLON.Scalar.NormalizeRadians(yaw + Math.PI);
+        gameCamera.alpha = BABYLON.Scalar.NormalizeRadians(
+          Math.atan2(backOffset.z, backOffset.x),
+        );
         gameCamera.beta = Math.PI / 3;
         gameCamera.radius = 55;
         gameCamera.position.copyFrom(target.add(backOffset));
@@ -183,6 +191,7 @@
     setCurrentTarget: (target) => (currentTarget = target),
     getMobileMoveVector: () => mobileMoveVector,
     setMobileMoveVector: (input) => (mobileMoveVector = input),
+    getGamepadMoveVector: () => gamepadController?.getMoveInput() ?? { x: 0, y: 0 },
     resetGameCameraToHero,
     toggleThirdPersonCamera,
     focusCameraOn: (point) => {
@@ -292,6 +301,34 @@
     gameCamera.attachControl(canvas, true);
   });
 
+  $effect(() => {
+    if (!sceneRef || !gameCamera || !canvas || isMobile) return;
+
+    if (gamepadFollowObserver) {
+      sceneRef.onBeforeRenderObservable.remove(gamepadFollowObserver);
+      gamepadFollowObserver = null;
+    }
+
+    if (gamepadFollowCamera && !thirdPersonMode) {
+      const initialTarget = heroMesh?.position.clone() ?? gameCamera.target.clone();
+      configureMobileFollowCamera(gameCamera, initialTarget);
+      gamepadFollowObserver = sceneRef.onBeforeRenderObservable.add(() => {
+        if (!heroMesh || !gameCamera) return;
+        gameCamera.setTarget(heroMesh.position.clone());
+      });
+    } else if (!thirdPersonMode) {
+      configureFixedGameCamera(gameCamera, canvas);
+      if (heroMesh) resetGameCameraToTarget(gameCamera, heroMesh.position.clone());
+    }
+
+    return () => {
+      if (gamepadFollowObserver && sceneRef) {
+        sceneRef.onBeforeRenderObservable.remove(gamepadFollowObserver);
+        gamepadFollowObserver = null;
+      }
+    };
+  });
+
   const unlockAudioEngine = () => {
     if (typeof BABYLON !== "undefined" && BABYLON.Engine.audioEngine) {
       BABYLON.Engine.audioEngine.unlock();
@@ -340,6 +377,9 @@
     playerGuavaCount = save.guavaCount;
     playerName = playerProfileController.resolvePlayerName();
     keyboardController = createKeyboardController(handleHeroKey);
+    gamepadController = createGamepadController(handleHeroKey, (connected) => {
+      gamepadFollowCamera = connected && !isMobile;
+    });
 
     const cleanupRuntime = bootGameRuntime({
       canvas: gameCanvas,
@@ -400,6 +440,7 @@
     return () => {
       cleanupRuntime();
       keyboardController?.dispose();
+      gamepadController?.dispose();
       multiplayerController.close();
       remoteHeroes.setLocalHero(null);
       remoteHeroes.disposeAll();

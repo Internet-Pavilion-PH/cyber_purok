@@ -4,9 +4,9 @@ import type { CustomLoadingScreen } from "$lib/v1/CustomLoadingScreen";
 import { Hero } from "./entities/hero";
 import { createHeroConfig, type HeroPresetName } from "./entities/heroConfig";
 import { ArenaBuilder } from "./world/arenaBuilder";
-import { FieldworkDecal } from "./world/fieldworkDecal";
+// import { FieldworkDecal } from "./world/fieldworkDecal";
 import { setTerrain } from "./world/terrainHeight";
-import { InfoText } from "./world/infoText";
+// import { InfoText } from "./world/infoText";
 import type { RemoteHeroes } from "./entities/remoteHeroes";
 import infoTextSpecs from "./infoTextData.json";
 import { buildWorldDecor, createSky } from "./world/worldDecor";
@@ -128,7 +128,7 @@ export const createGameScene = (options: GameSceneOptions) => {
   createSky(scene);
   void arena.groundReady.then(() => {
     setTerrain(arena.ground);
-    FieldworkDecal.createGroundDecals(scene, arena.ground);
+    // FieldworkDecal.createGroundDecals(scene, arena.ground);
   });
   const assetLoader = createAssetLoader(scene);
   const { models } = buildWorldDecor(scene, arena, assetLoader);
@@ -174,11 +174,11 @@ export const createGameScene = (options: GameSceneOptions) => {
     await yieldToBrowser();
   })()
     .then(() => {
-      InfoText.createMany(
-        scene,
-        infoTextSpecs as Parameters<typeof InfoText.createMany>[1],
-        () => hero.mesh?.absolutePosition ?? null,
-      );
+      // InfoText.createMany(
+      //   scene,
+      //   infoTextSpecs as Parameters<typeof InfoText.createMany>[1],
+      //   () => hero.mesh?.absolutePosition ?? null,
+      // );
     })
     .catch((error) => console.error("Game assets failed to preload:", error))
     .finally(() => {

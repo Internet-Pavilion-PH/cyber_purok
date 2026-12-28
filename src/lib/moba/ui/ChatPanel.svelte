@@ -1,11 +1,7 @@
 <script lang="ts">
-  type ChatMessage = { id: string; author: string; text: string };
-
   let {
-    chatMessages = [],
     onChatSend,
   }: {
-    chatMessages?: ChatMessage[];
     onChatSend?: (text: string) => void;
   } = $props();
 
@@ -27,16 +23,6 @@
     <svg class="chat-icon" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M5 7.5A2.5 2.5 0 0 1 7.5 5h9A2.5 2.5 0 0 1 19 7.5v6A2.5 2.5 0 0 1 16.5 16H11l-4.5 3v-3H7.5A2.5 2.5 0 0 1 5 13.5v-6Z"></path>
     </svg>
-  </div>
-  <div class="chat-log-wrap">
-    <div class="chat-log">
-      {#each chatMessages as message (message.id)}
-        <div class="chat-message">
-          <span class="chat-author">{message.author}:</span>
-          <span>{message.text}</span>
-        </div>
-      {/each}
-    </div>
   </div>
   <form class="chat-form" onsubmit={submitChat}>
     <input bind:value={chatDraft} type="text" maxlength="180" aria-label="Type a chat message" placeholder="Send a message..." />
@@ -71,27 +57,6 @@
     stroke-linecap: round;
     stroke-linejoin: round;
     filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.5));
-  }
-
-  .chat-log {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    max-height: 120px;
-    overflow: auto;
-    padding-right: 2px;
-  }
-
-  .chat-message {
-    font-size: 0.68rem;
-    line-height: 1.45;
-    color: #ffffff;
-    word-break: break-word;
-  }
-
-  .chat-author {
-    color: #ffffff;
-    font-weight: 700;
   }
 
   .chat-form {
@@ -137,7 +102,6 @@
       margin-top: 4px;
     }
 
-    .chat-message,
     .chat-form input,
     .chat-form button,
     .chat-header {

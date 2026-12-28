@@ -204,6 +204,12 @@
     "fileName": "manilalights-opt.glb"
   },
   {
+    "kind": "mesh",
+    "name": "ledpcb",
+    "rootUrl": "/world/",
+    "fileName": "ledpcb.glb"
+  },
+  {
     "kind": "binary",
     "name": "fieldAmbient",
     "url": "https://kolown.net/storage/library/audio/field/bbc_fast-flowi_nhu0510424.mp3"
@@ -217,6 +223,16 @@
     "kind": "binary",
     "name": "pikahiBirahiChachahi",
     "url": "https://kolown.net/storage/library/audio/diskoral/PIKAHI BIRAHI CHACHAHI( SONGLYRICS).mp3"
+  },
+  {
+    "kind": "binary",
+    "name": "banner-audio",
+    "url": "/audio/banner-audio.m4a"
+  },
+  {
+    "kind": "binary",
+    "name": "shara-audio",
+    "url": "/audio/shara-audio.m4a"
   },
   {
     "kind": "texture",

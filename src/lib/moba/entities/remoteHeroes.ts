@@ -18,6 +18,7 @@ export interface RemotePlayer {
   z: number;
   yaw: number;
   hp: number;
+  guavaCount?: number;
 }
 
 export interface MapMarker {
@@ -80,7 +81,7 @@ interface RemoteHeroContext {
 export class RemoteHeroes {
   private heroes = new Map<string, Hero>();
   private localHero: Hero | null = null;
-  private loadingIds = new Set<string>();
+  private loading = new Map<string, { preset: HeroPresetName }>();
   private latestPlayers = new Map<string, RemotePlayer>();
   private previousPositions = new Map<string, BABYLON.Vector3>();
   private remoteMotionState = new Map<string, boolean>();
@@ -99,7 +100,11 @@ export class RemoteHeroes {
     this.latestPlayers.clear();
     players.forEach((player) => this.latestPlayers.set(player.id, player));
 
-    const activeIds = new Set<string>();
+    const activeIds = new Set(players.filter((player) => player.id !== localId).map((player) => player.id));
+    for (const id of this.loading.keys()) {
+      if (!activeIds.has(id)) this.loading.delete(id);
+    }
+
     for (const player of players) {
       if (player.id === localId) {
         if (this.localHero) {
@@ -109,7 +114,6 @@ export class RemoteHeroes {
         continue;
       }
 
-      activeIds.add(player.id);
       void this.upsert(player);
     }
 
@@ -128,7 +132,7 @@ export class RemoteHeroes {
   }
 
   public clear() {
-    this.loadingIds.clear();
+    this.loading.clear();
     this.latestPlayers.clear();
     this.previousPositions.clear();
     this.remoteMotionState.clear();
@@ -156,8 +160,9 @@ export class RemoteHeroes {
     }
 
     if (!hero) {
-      if (this.loadingIds.has(player.id)) return;
-      this.loadingIds.add(player.id);
+      if (this.loading.get(player.id)?.preset === presetName) return;
+      const load = { preset: presetName };
+      this.loading.set(player.id, load);
 
       hero = new Hero(
         scene,
@@ -167,13 +172,20 @@ export class RemoteHeroes {
       try {
         const lights = this.ctx.getArena()?.lights;
         await hero.load(lights?.shadowGen);
-        this.heroes.set(player.id, hero);
+        const latestPlayer = this.latestPlayers.get(player.id);
+        if (this.loading.get(player.id) !== load || !latestPlayer || this.ctx.getScene() !== scene) {
+          hero.dispose();
+          return;
+        }
+        player = latestPlayer;
         hero.playAnimation("Idle");
+        this.heroes.set(player.id, hero);
       } catch (error) {
+        hero.dispose();
         console.error("Failed to load remote hero", player.id, error);
         return;
       } finally {
-        this.loadingIds.delete(player.id);
+        if (this.loading.get(player.id) === load) this.loading.delete(player.id);
       }
     }
 

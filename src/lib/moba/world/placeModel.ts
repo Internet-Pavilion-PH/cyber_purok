@@ -31,6 +31,10 @@ export class PlaceModel {
   public isLoaded = false;
   private sound?: BABYLON.Sound;
   private soundAnchor?: BABYLON.Mesh;
+  private instance: { entries: BABYLON.InstantiatedEntries; release: () => void } | null = null;
+  private fadeObserver: BABYLON.Observer<BABYLON.Scene> | null = null;
+  private interactionCleanup: (() => void) | null = null;
+  private loadVersion = 0;
   private loadPromise: Promise<{ added: number; min?: BABYLON.Vector3; max?: BABYLON.Vector3; center?: BABYLON.Vector3; modelRoot?: BABYLON.TransformNode | null } | null> | null = null;
 
   constructor(
@@ -119,9 +123,32 @@ export class PlaceModel {
     }
   }
 
+  public unload() {
+    if (!this.isLoaded && !this.loadPromise && !this.instance && !this.sound && !this.interactionCleanup && !this.fadeObserver) return;
+    this.loadVersion += 1;
+    this.interactionCleanup?.();
+    this.interactionCleanup = null;
+    if (this.fadeObserver) {
+      this.scene.onBeforeRenderObservable.remove(this.fadeObserver);
+      this.fadeObserver = null;
+    }
+    this.sound?.dispose();
+    this.sound = undefined;
+    this.instance?.entries.dispose();
+    this.modelRoot?.dispose();
+    this.instance?.release();
+    this.instance = null;
+    this.modelRoot = null;
+    this.soundAnchor = undefined;
+    this.addedMeshes = [];
+    this.animationGroups = [];
+    this.isLoaded = false;
+  }
+
   private async doLoad() {
     const { rootUrl, fileName } = resolveAssetPath(this.modelName);
     const worldPos = this.position.clone();
+    const loadVersion = this.loadVersion;
 
     if (this.options.onGround) {
       const ray = new BABYLON.Ray(
@@ -143,10 +170,16 @@ export class PlaceModel {
         fileName,
         this.modelName,
       );
-      this.animationGroups = instance.animationGroups;
+      if (loadVersion !== this.loadVersion || this.scene.isDisposed) {
+        instance.entries.dispose();
+        instance.release();
+        return null;
+      }
+      this.instance = instance;
+      this.animationGroups = instance.entries.animationGroups;
       const addedMeshes = Array.from(
         new Set(
-          instance.rootNodes.flatMap((node) => [
+          instance.entries.rootNodes.flatMap((node) => [
             ...(node instanceof BABYLON.AbstractMesh ? [node] : []),
             ...node.getChildMeshes(),
           ]),
@@ -155,6 +188,7 @@ export class PlaceModel {
 
       if (!addedMeshes.length) {
         console.warn(`No meshes loaded from '${this.modelName}'`);
+        this.unload();
         return { added: 0 };
       }
 
@@ -171,7 +205,7 @@ export class PlaceModel {
       this.soundAnchor.isPickable = false;
       this.soundAnchor.parent = this.modelRoot;
 
-      instance.rootNodes.forEach((node) => {
+      instance.entries.rootNodes.forEach((node) => {
         node.parent = this.modelRoot;
       });
 
@@ -224,12 +258,13 @@ export class PlaceModel {
       if (this.options.fadeIn) {
         const fadeDuration = 600;
         let elapsed = 0;
-        const observer = this.scene.onBeforeRenderObservable.add(() => {
+        this.fadeObserver = this.scene.onBeforeRenderObservable.add(() => {
           elapsed += this.scene.getEngine().getDeltaTime();
           const progress = Math.min(elapsed / fadeDuration, 1);
           this.modelRoot!.scaling = BABYLON.Vector3.Lerp(BABYLON.Vector3.Zero(), targetScaling, progress);
           if (progress >= 1) {
-            this.scene.onBeforeRenderObservable.remove(observer);
+            if (this.fadeObserver) this.scene.onBeforeRenderObservable.remove(this.fadeObserver);
+            this.fadeObserver = null;
           }
         });
       }
@@ -240,6 +275,7 @@ export class PlaceModel {
       console.log(`✓ Model '${this.modelName}' placed at`, worldPos);
       return { added: addedMeshes.length, min, max, center, modelRoot: this.modelRoot };
     } catch (error) {
+      this.unload();
       console.error(`✗ Failed to place model '${this.modelName}'`, error);
       throw error;
     } finally {
@@ -290,12 +326,18 @@ export class PlaceModel {
   }
 
   public bindToFirstInteraction(target: Window | HTMLElement = window) {
-    const handler = () => {
-      this.startSound();
+    this.interactionCleanup?.();
+    const cleanup = () => {
       target.removeEventListener("pointerdown", handler, true);
       target.removeEventListener("keydown", handler, true);
+      this.interactionCleanup = null;
+    };
+    const handler = () => {
+      this.startSound();
+      cleanup();
     };
 
+    this.interactionCleanup = cleanup;
     target.addEventListener("pointerdown", handler, true);
     target.addEventListener("keydown", handler, true);
   }

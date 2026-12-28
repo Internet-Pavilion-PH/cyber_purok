@@ -12,7 +12,7 @@ import infoTextSpecs from "./infoTextData.json";
 import { buildWorldDecor, createSky } from "./world/worldDecor";
 import {
   activateNearbyWorldModels,
-  updateWorldModelStreaming,
+  createWorldModelStreamUpdater,
 } from "./world/worldModelStreamer";
 import { AmbientSound } from "./world/sound";
 import { spawnDirectionPulse } from "./input/movePulse";
@@ -111,6 +111,7 @@ const yieldToBrowser = () =>
 
 const MOBILE_WORLD_MODEL_LOAD_RADIUS = 120;
 const MOBILE_WORLD_MODEL_UNLOAD_RADIUS = 260;
+const MOBILE_WORLD_MODEL_STREAM_INTERVAL_MS = 250;
 
 /** Builds the arena, camera, world decor and local hero, and wires the per-frame hero update. */
 export const createGameScene = (options: GameSceneOptions) => {
@@ -131,6 +132,13 @@ export const createGameScene = (options: GameSceneOptions) => {
   });
   const assetLoader = createAssetLoader(scene);
   const { models } = buildWorldDecor(scene, arena, assetLoader);
+  const updateWorldModels = createWorldModelStreamUpdater(
+    models,
+    worldModelLoadRadius,
+    worldModelUnloadRadius,
+    options.isMobile ? MOBILE_WORLD_MODEL_STREAM_INTERVAL_MS : 0,
+    options.isMobile,
+  );
 
   scene.onBeforeRenderObservable.add(() => arena.tickTime(engine.getDeltaTime()));
 
@@ -180,13 +188,7 @@ export const createGameScene = (options: GameSceneOptions) => {
 
   scene.onBeforeRenderObservable.add(() => {
     if (!hero.mesh) return;
-    const heroPosition = hero.mesh.absolutePosition.clone();
-    updateWorldModelStreaming(
-      models,
-      heroPosition,
-      worldModelLoadRadius,
-      worldModelUnloadRadius,
-    );
+    updateWorldModels(hero.mesh.absolutePosition, engine.getDeltaTime());
 
     options.onBeforeHeroUpdate(hero);
     hero.update(engine.getDeltaTime() / 1000);

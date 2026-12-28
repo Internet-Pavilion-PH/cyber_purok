@@ -33,12 +33,17 @@ export type AssetLoaderTask =
 
 export type AssetLoaderManifest = AssetLoaderTask[];
 
+type ContainerLoad = {
+  promise: Promise<BABYLON.AssetContainer>;
+  references: number;
+};
+
 export class AssetLoader {
   private readonly scene: BABYLON.Scene;
   private readonly manager: BABYLON.AssetsManager;
   private readonly tasks: AssetLoaderTask[] = [];
   private readonly loadedAssets = new Map<string, unknown>();
-  private readonly containerLoads = new Map<string, Promise<BABYLON.AssetContainer>>();
+  private readonly containerLoads = new Map<string, ContainerLoad>();
   private readonly containerLoadQueue: Array<() => void> = [];
   private activeContainerLoads = 0;
   private nextInstanceId = 0;
@@ -145,17 +150,20 @@ export class AssetLoader {
     return this.loadedAssets.get(name) as T | undefined;
   }
 
-  public loadAssetContainer(rootUrl: string, fileName: string): Promise<BABYLON.AssetContainer> {
+  private loadAssetContainer(rootUrl: string, fileName: string): ContainerLoad {
     const key = `${rootUrl}|${fileName}`;
     const existingLoad = this.containerLoads.get(key);
     if (existingLoad) return existingLoad;
 
-    const load = this.runWithContainerSlot(() =>
-      BABYLON.SceneLoader.LoadAssetContainerAsync(rootUrl, fileName, this.scene),
-    ).catch((error) => {
-      this.containerLoads.delete(key);
-      throw error;
-    });
+    const load: ContainerLoad = {
+      references: 0,
+      promise: this.runWithContainerSlot(() =>
+        BABYLON.SceneLoader.LoadAssetContainerAsync(rootUrl, fileName, this.scene),
+      ).catch((error) => {
+        if (this.containerLoads.get(key) === load) this.containerLoads.delete(key);
+        throw error;
+      }),
+    };
 
     this.containerLoads.set(key, load);
     return load;
@@ -165,21 +173,39 @@ export class AssetLoader {
     rootUrl: string,
     fileName: string,
     name: string,
-  ): Promise<BABYLON.InstantiatedEntries> {
-    const container = await this.loadAssetContainer(rootUrl, fileName);
-    const instanceId = this.nextInstanceId++;
+  ): Promise<{ entries: BABYLON.InstantiatedEntries; release: () => void }> {
+    const key = `${rootUrl}|${fileName}`;
+    const load = this.loadAssetContainer(rootUrl, fileName);
+    load.references += 1;
+    let released = false;
+    const release = () => {
+      if (released) return;
+      released = true;
+      load.references -= 1;
+      if (load.references !== 0 || this.containerLoads.get(key) !== load) return;
+      this.containerLoads.delete(key);
+      void load.promise.then((container) => container.dispose(), () => {});
+    };
 
-    return container.instantiateModelsToScene(
-      (sourceName) => `${name}_${instanceId}_${sourceName}`,
-      false,
-    );
+    try {
+      const container = await load.promise;
+      const instanceId = this.nextInstanceId++;
+      const entries = container.instantiateModelsToScene(
+        (sourceName) => `${name}_${instanceId}_${sourceName}`,
+        false,
+      );
+      return { entries, release };
+    } catch (error) {
+      release();
+      throw error;
+    }
   }
 
   public reset() {
     this.tasks.length = 0;
     this.loadedAssets.clear();
     this.containerLoads.forEach((load) => {
-      void load.then((container) => container.dispose()).catch(() => undefined);
+      void load.promise.then((container) => container.dispose()).catch(() => undefined);
     });
     this.containerLoads.clear();
     this.manager.reset();

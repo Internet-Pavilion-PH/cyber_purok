@@ -5,6 +5,7 @@ export type DistanceActivatableModel = {
   isLoaded: boolean;
   ensureLoaded: () => Promise<unknown>;
   setEnabled: (enabled: boolean) => void;
+  unload: () => void;
 };
 
 export const WORLD_MODEL_LOAD_RADIUS = 250;
@@ -15,11 +16,17 @@ export const updateWorldModelStreaming = (
   heroPosition: BABYLON.Vector3,
   loadRadius = WORLD_MODEL_LOAD_RADIUS,
   unloadRadius = WORLD_MODEL_UNLOAD_RADIUS,
+  unloadDistant = false,
 ) => {
   for (const model of models) {
     const distance = BABYLON.Vector3.Distance(model.position, heroPosition);
     const shouldLoad = distance <= loadRadius;
     const shouldUnload = distance >= unloadRadius;
+
+    if (shouldUnload && unloadDistant) {
+      model.unload();
+      continue;
+    }
 
     if (!model.isLoaded && shouldLoad) {
       void model.ensureLoaded();
@@ -30,6 +37,22 @@ export const updateWorldModelStreaming = (
       model.setEnabled(!shouldUnload);
     }
   }
+};
+
+export const createWorldModelStreamUpdater = (
+  models: DistanceActivatableModel[],
+  loadRadius = WORLD_MODEL_LOAD_RADIUS,
+  unloadRadius = WORLD_MODEL_UNLOAD_RADIUS,
+  intervalMs = 0,
+  unloadDistant = false,
+) => {
+  let elapsedMs = intervalMs;
+  return (heroPosition: BABYLON.Vector3, deltaMs: number) => {
+    elapsedMs += deltaMs;
+    if (elapsedMs < intervalMs) return;
+    elapsedMs = 0;
+    updateWorldModelStreaming(models, heroPosition, loadRadius, unloadRadius, unloadDistant);
+  };
 };
 
 export const activateNearbyWorldModels = (

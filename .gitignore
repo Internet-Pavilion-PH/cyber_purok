@@ -8,6 +8,7 @@ node_modules
 /.svelte-kit
 /build
 /static/map.psd
+/tests
 
 # OS
 .DS_Store

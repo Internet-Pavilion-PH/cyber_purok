@@ -10,6 +10,7 @@ export class GuavaHunt {
   public location: BABYLON.Vector3;
   public isPicked = false;
   public object: BABYLON.Mesh | BABYLON.TransformNode | null;
+  private model: PlaceModel | null = null;
   private isServerAuthoritative = false;
   private lastSeenGuavaSeq = -1;
 
@@ -30,9 +31,8 @@ export class GuavaHunt {
 
   private detachObject(): void {
     this.loadToken += 1;
-    if (!this.object) return;
-
-    this.object.dispose();
+    this.model?.unload();
+    this.model = null;
     this.object = null;
   }
 
@@ -144,30 +144,35 @@ export class GuavaHunt {
     this.isLoading = true;
     let retry = false;
     const token = this.loadToken;
+    const model = new PlaceModel(this.scene, "guava.glb", this.location, {
+      onGround: true,
+      scaleFactor: 2,
+      collidable: false,
+    });
     try {
-      const model = new PlaceModel(this.scene, "guava.glb", this.location, {
-        onGround: true,
-        scaleFactor: 2,
-        collidable: false,
-      });
-
       await model.load();
 
-      if (!model.modelRoot) return;
+      if (!model.modelRoot) {
+        model.unload();
+        return;
+      }
 
       // Picked up (or reset) while the model was still loading: discard it.
       if (token !== this.loadToken || this.isPicked) {
-        model.modelRoot.dispose();
+        model.unload();
         retry = true;
         return;
       }
 
+      this.model = model;
       this.object = model.modelRoot;
       this.object.position = this.location.clone();
       this.applyGoldMaterial(this.object);
       this.addHoverAnimation(this.object);
     } catch (error) {
+      model.unload();
       console.warn("Guava hunt model failed to load; skipping guava object.", error);
+      this.model = null;
       this.object = null;
     } finally {
       this.isLoading = false;

@@ -21,18 +21,16 @@
     recordGuavaPickup as persistGuavaPickup,
   } from "$lib/moba/playerSession";
   import {
-    defaultGameCameraConfig,
     focusCameraOn,
-    resetGameCameraToTarget,
-    configureFixedGameCamera,
-    configureMobileFollowCamera,
-    configureThirdPersonCamera,
+    createGameCameraController,
   } from "$lib/moba/input/cameraController";
   import { detectMobile } from "$lib/moba/input/mobileInput";
   import { createKeyboardController } from "$lib/moba/input/keyboard";
   import { createGamepadController } from "$lib/moba/input/joysticks";
   import Ui_Moba from "$lib/moba/Ui_Moba.svelte";
   import GameIntroScene from "$lib/components/GameIntroScene.svelte";
+  import type { GuavaHunt } from "$lib/moba/gameplay/guavaHunt";
+  import { createGameLifecycle, type GameLifecycle } from "$lib/moba/gameLifecycle";
 
 
   const isMobile = detectMobile();
@@ -70,12 +68,12 @@
   let chatMessages = $state<ChatEntry[]>([]);
   let minimapMarkers = $derived.by(() => {
     const markers = [...remoteMarkers];
-    if (guavaHuntRef && !guavaHuntRef.isPicked && guavaHuntRef.location) {
+    if (guavaHuntInstance && !guavaHuntInstance.isPicked && guavaHuntInstance.location) {
       markers.push({
         id: "guava",
         name: "Guava",
-        x: guavaHuntRef.location.x,
-        z: guavaHuntRef.location.z,
+        x: guavaHuntInstance.location.x,
+        z: guavaHuntInstance.location.z,
         color: "#ffd400",
         pulse: true,
       });
@@ -83,31 +81,29 @@
     return markers;
   });
 
-  let sceneRef = $state<BABYLON.Scene | null>(null);
-  let gameCamera = $state<BABYLON.ArcRotateCamera | null>(null);
-  let arenaBuilder = $state<ArenaBuilder | null>(null);
-  let groundMesh = $state<BABYLON.Mesh | null>(null);
-  let wallMeshes = $state<BABYLON.Mesh[]>([]);
-  let gameGroundMaterial = $state<BABYLON.StandardMaterial | null>(null);
+  let sceneRef: BABYLON.Scene | null = null;
+  let gameCamera: BABYLON.ArcRotateCamera | null = null;
+  let arenaBuilder: ArenaBuilder | null = null;
+  let groundMesh: BABYLON.Mesh | null = null;
+  let wallMeshes: BABYLON.Mesh[] = [];
+  let gameGroundMaterial: BABYLON.StandardMaterial | null = null;
 
-  let hero = $state<Hero | null>(null);
-  let heroMesh = $state<BABYLON.AbstractMesh | null>(null);
-  let guavaHuntInstance = $state<{ location: BABYLON.Vector3; isPicked: boolean; syncFromServer: (message: { active?: boolean; x?: number; z?: number }) => void; setLocalFallbackMode: () => void; setServerMode: (enabled: boolean) => void } | null>(null);
-  let guavaHuntRef = $state<{ location: BABYLON.Vector3; isPicked: boolean } | null>(null);
-  let currentTarget = $state<BABYLON.Vector3 | null>(null);
-  let mobileMoveVector = $state({ x: 0, y: 0 });
+  let hero: Hero | null = null;
+  let heroMesh: BABYLON.AbstractMesh | null = null;
+  let guavaHuntInstance = $state<GuavaHunt | null>(null);
+  let currentTarget: BABYLON.Vector3 | null = null;
+  let mobileMoveVector = { x: 0, y: 0 };
 
-  let multiplayerSocket = $state<MultiplayerSocket | null>(null);
-  let localPlayerId = $state<string | null>(null);
-  let clientUserId = $state("");
+  let multiplayerSocket: MultiplayerSocket | null = null;
+  let localPlayerId: string | null = null;
+  let clientUserId = "";
   let isServerConnected = $state(false);
   let serverConnectionState = $state<"preparing" | "connecting" | "connected" | "disconnected">("preparing");
-  let keyboardController = $state<ReturnType<typeof createKeyboardController> | null>(null);
-  let gamepadController = $state<ReturnType<typeof createGamepadController> | null>(null);
-  let gamepadFollowCamera = $state(false);
-  let thirdPersonMode = $state(false);
-  let thirdPersonObserver: BABYLON.Observer<BABYLON.Scene> | null = null;
-  let gamepadFollowObserver: BABYLON.Observer<BABYLON.Scene> | null = null;
+  let keyboardController: ReturnType<typeof createKeyboardController> | null = null;
+  let gamepadController: ReturnType<typeof createGamepadController> | null = null;
+  let gamepadFollowCamera = false;
+  let gameCameraController: ReturnType<typeof createGameCameraController> | null = null;
+  let gameLifecycle: GameLifecycle | null = null;
 
   const remoteHeroes = new RemoteHeroes({
     getScene: () => sceneRef,
@@ -117,47 +113,11 @@
 
   // --- Handlers ---
   const resetGameCameraToHero = () => {
-    if (!gameCamera || !heroMesh) return;
-    resetGameCameraToTarget(gameCamera, heroMesh.position.clone(), defaultGameCameraConfig);
+    gameCameraController?.resetToHero();
   };
 
   const toggleThirdPersonCamera = () => {
-    if (!sceneRef || !gameCamera || !heroMesh || !canvas) return;
-
-    thirdPersonMode = !thirdPersonMode;
-
-    if (thirdPersonObserver) {
-      sceneRef.onBeforeRenderObservable.remove(thirdPersonObserver);
-      thirdPersonObserver = null;
-    }
-
-    if (thirdPersonMode) {
-      configureThirdPersonCamera(gameCamera, heroMesh.position);
-      thirdPersonObserver = sceneRef.onBeforeRenderObservable.add(() => {
-        if (!heroMesh || !gameCamera) return;
-        const target = heroMesh.absolutePosition.clone();
-        target.y += 12;
-
-        const yaw = heroMesh.rotation.y;
-        const horizontalDistance = 55 * Math.cos(gameCamera.beta);
-        const backOffset = new BABYLON.Vector3(
-          Math.sin(yaw) * horizontalDistance,
-          55 * Math.sin(gameCamera.beta),
-          Math.cos(yaw) * horizontalDistance,
-        );
-
-        gameCamera.setTarget(target);
-        gameCamera.alpha = BABYLON.Scalar.NormalizeRadians(
-          Math.atan2(backOffset.z, backOffset.x),
-        );
-        gameCamera.beta = Math.PI / 3;
-        gameCamera.radius = 55;
-        gameCamera.position.copyFrom(target.add(backOffset));
-      });
-    } else {
-      configureFixedGameCamera(gameCamera, canvas);
-      resetGameCameraToHero();
-    }
+    gameCameraController?.toggleThirdPerson();
   };
 
   const preventGameWheel: EventListener = (event) => {
@@ -224,7 +184,6 @@
     hero.setMoveDirection(null);
     hero.setTarget(null);
     heroPosition = nextPosition;
-    writeLastHeroPosition(nextPosition);
     currentTarget = null;
   };
 
@@ -242,7 +201,7 @@
     setServerConnected: (value) => (isServerConnected = value),
     setServerConnectionState: (state) => (serverConnectionState = state),
     setChatMessages: (messages) => (chatMessages = messages),
-    updateRemoteHeroes: (players, localPlayerIdValue) => remoteHeroes.sync(players as any, localPlayerIdValue),
+    updateRemoteHeroes: (players, localPlayerIdValue) => remoteHeroes.sync(players, localPlayerIdValue),
     resolveOnlinePlayerName,
     isLocalPlayerId,
     applyLocalPlayerName,
@@ -255,8 +214,16 @@
     onDisconnected: () => {
       guavaHuntInstance?.setLocalFallbackMode();
     },
+    onTransportDisconnect: () => {
+      if (!hero?.mesh) return;
+      writeLastHeroPosition({
+        x: hero.position.x,
+        z: hero.position.z,
+        yaw: hero.mesh.rotation.y,
+      });
+    },
     onGuavaUpdate: (message) => {
-      guavaHuntInstance?.syncFromServer(message as any);
+      guavaHuntInstance?.syncFromServer(message);
     },
     persistGuavaPickup,
     readLastHeroPosition,
@@ -281,8 +248,8 @@
 
   // --- Scene setup ---
   // Applies the game ground material and camera input rules once the scene is ready.
-  $effect(() => {
-    if (!sceneRef || !gameCamera || !gameGroundMaterial || !canvas) return;
+  const configureScene = (runtimeCanvas: HTMLCanvasElement) => {
+    if (!sceneRef || !gameCamera || !gameGroundMaterial) return;
 
     arenaBuilder?.updateCameraMode();
 
@@ -291,43 +258,16 @@
     wallMeshes.forEach((wall) => (wall.material = arenaBuilder?.wallMaterial ?? gameGroundMaterial));
 
     gameCamera.detachControl();
-    const mouseInput = gameCamera.inputs.attached.mouse as any;
+    const mouseInput = gameCamera.inputs.attached.mouse as
+      | { wheelDeltaPercentage?: number; wheelPrecision?: number }
+      | null;
     if (mouseInput) {
       mouseInput.wheelDeltaPercentage = 0;
       mouseInput.wheelPrecision = 0;
     }
     gameCamera.wheelPrecision = 0;
-    canvas.addEventListener("wheel", preventGameWheel, { passive: true });
-    gameCamera.attachControl(canvas, true);
-  });
-
-  $effect(() => {
-    if (!sceneRef || !gameCamera || !canvas || isMobile) return;
-
-    if (gamepadFollowObserver) {
-      sceneRef.onBeforeRenderObservable.remove(gamepadFollowObserver);
-      gamepadFollowObserver = null;
-    }
-
-    if (gamepadFollowCamera && !thirdPersonMode) {
-      const initialTarget = heroMesh?.position.clone() ?? gameCamera.target.clone();
-      configureMobileFollowCamera(gameCamera, initialTarget);
-      gamepadFollowObserver = sceneRef.onBeforeRenderObservable.add(() => {
-        if (!heroMesh || !gameCamera) return;
-        gameCamera.setTarget(heroMesh.position.clone());
-      });
-    } else if (!thirdPersonMode) {
-      configureFixedGameCamera(gameCamera, canvas);
-      if (heroMesh) resetGameCameraToTarget(gameCamera, heroMesh.position.clone());
-    }
-
-    return () => {
-      if (gamepadFollowObserver && sceneRef) {
-        sceneRef.onBeforeRenderObservable.remove(gamepadFollowObserver);
-        gamepadFollowObserver = null;
-      }
-    };
-  });
+    gameCamera.attachControl(runtimeCanvas, true);
+  };
 
   const unlockAudioEngine = () => {
     if (typeof BABYLON !== "undefined" && BABYLON.Engine.audioEngine) {
@@ -352,21 +292,15 @@
     if (!hasEnteredGame || !canvas) return;
 
     const gameCanvas = canvas;
-    let cleanup: (() => void) | undefined;
-    let cancelled = false;
-    let secondFrame = 0;
-    const firstFrame = requestAnimationFrame(() => {
-      secondFrame = requestAnimationFrame(() => {
-        if (cancelled) return;
-        cleanup = untrack(() => bootGame(gameCanvas));
-      });
+    const lifecycle = createGameLifecycle();
+    gameLifecycle = lifecycle;
+    lifecycle.startAfterFrames(() => {
+      return untrack(() => bootGame(gameCanvas));
     });
 
     return () => {
-      cancelled = true;
-      cancelAnimationFrame(firstFrame);
-      if (secondFrame) cancelAnimationFrame(secondFrame);
-      cleanup?.();
+      lifecycle.dispose();
+      if (gameLifecycle === lifecycle) gameLifecycle = null;
     };
   });
 
@@ -379,6 +313,9 @@
     keyboardController = createKeyboardController(handleHeroKey);
     gamepadController = createGamepadController(handleHeroKey, (connected) => {
       gamepadFollowCamera = connected && !isMobile;
+      if (isMobile || !gameCameraController) return;
+      if (gameCameraController.getMode() === "third-person") return;
+      gameCameraController.setMode(gamepadFollowCamera ? "gamepad-follow" : "fixed");
     });
 
     const cleanupRuntime = bootGameRuntime({
@@ -394,7 +331,6 @@
       onBeforeHeroUpdate: applyHeroInput,
       onAfterHeroUpdate: (localHero) => {
         heroPosition = { x: localHero.position.x, z: localHero.position.z, yaw: localHero.mesh?.rotation?.y ?? 0 };
-        writeLastHeroPosition(heroPosition);
         sendHeroMovement(localHero as Hero & { mesh: BABYLON.AbstractMesh });
       },
       onGuavaCollected: () => {
@@ -429,7 +365,16 @@
         gameGroundMaterial = runtime.arena.gameGroundMaterial;
         hero = runtime.hero;
         guavaHuntInstance = runtime.guavaHunt;
-        guavaHuntRef = runtime.guavaHunt;
+        gameCameraController = createGameCameraController({
+          scene: runtime.scene,
+          camera: runtime.camera,
+          canvas: gameCanvas,
+          getHeroMesh: () => heroMesh,
+        });
+        configureScene(gameCanvas);
+        if (!isMobile) {
+          gameCameraController.setMode(gamepadFollowCamera ? "gamepad-follow" : "fixed");
+        }
       },
       onFpsUpdate: (fpsValue) => {
         fps = fpsValue;
@@ -438,10 +383,12 @@
     });
 
     return () => {
+      multiplayerController.close();
       cleanupRuntime();
+      gameCameraController?.dispose();
+      gameCameraController = null;
       keyboardController?.dispose();
       gamepadController?.dispose();
-      multiplayerController.close();
       remoteHeroes.setLocalHero(null);
       remoteHeroes.disposeAll();
     };

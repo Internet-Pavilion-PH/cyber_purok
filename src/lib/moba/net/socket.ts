@@ -31,6 +31,8 @@ export class MultiplayerSocket {
   private guavaHandler: ((message: import("./protocol").GuavaStateMessage | import("./protocol").GuavaPickupMessage) => void) | null = null;
   private closeHandler: (() => void) | null = null;
   private errorHandler: ((event: Event) => void) | null = null;
+  private transportDisconnectHandler: (() => void) | null = null;
+  private hasConnected = false;
 
   private pendingOptions?: {
     url?: string;
@@ -46,6 +48,7 @@ export class MultiplayerSocket {
     onGuava?: (message: import("./protocol").GuavaStateMessage | import("./protocol").GuavaPickupMessage) => void;
     onClose?: () => void;
     onError?: (event: Event) => void;
+    onTransportDisconnect?: () => void;
   };
 
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
@@ -55,6 +58,12 @@ export class MultiplayerSocket {
   private reconnectAttempt = 0;
   private shouldReconnect = true;
   private connectionSequence = 0;
+
+  private notifyTransportDisconnect() {
+    if (!this.hasConnected) return;
+    this.hasConnected = false;
+    this.transportDisconnectHandler?.();
+  }
 
   private stopHeartbeat() {
     if (this.heartbeatTimer) {
@@ -118,6 +127,7 @@ export class MultiplayerSocket {
     onGuava?: (message: import("./protocol").GuavaStateMessage | import("./protocol").GuavaPickupMessage) => void;
     onClose?: () => void;
     onError?: (event: Event) => void;
+    onTransportDisconnect?: () => void;
   }) {
     this.pendingOptions = options;
     this.shouldReconnect = true;
@@ -125,6 +135,7 @@ export class MultiplayerSocket {
     const connectionId = this.connectionSequence;
 
     if (this.socket && this.socket.readyState === WebSocket.OPEN) {
+      this.notifyTransportDisconnect();
       this.socket.close();
     }
 
@@ -139,12 +150,14 @@ export class MultiplayerSocket {
     this.guavaHandler = options?.onGuava ?? null;
     this.closeHandler = options?.onClose ?? null;
     this.errorHandler = options?.onError ?? null;
+    this.transportDisconnectHandler = options?.onTransportDisconnect ?? null;
 
     this.socket.onopen = () => {
       if (socket !== this.socket || this.connectionSequence !== connectionId) {
         return;
       }
 
+      this.hasConnected = true;
       console.log("server connected");
       this.reconnectAttempt = 0;
       this.startHeartbeat();
@@ -207,6 +220,7 @@ export class MultiplayerSocket {
         return;
       }
 
+      this.notifyTransportDisconnect();
       this.stopHeartbeat();
 
       if (!this.shouldReconnect) {
@@ -283,6 +297,7 @@ export class MultiplayerSocket {
 
   close() {
     this.shouldReconnect = false;
+    this.notifyTransportDisconnect();
     this.stopHeartbeat();
 
     if (this.reconnectTimer) {
@@ -312,4 +327,5 @@ export const createMultiplayerSocket = (options?: {
   onGuava?: (message: import("./protocol").GuavaStateMessage | import("./protocol").GuavaPickupMessage) => void;
   onClose?: () => void;
   onError?: (event: Event) => void;
+  onTransportDisconnect?: () => void;
 }) => new MultiplayerSocket().connect(options);

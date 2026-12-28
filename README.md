@@ -13,6 +13,11 @@ it started as an exhibition (0,0,0) and then to ESC Biennale.
 - [BabylonJS](https://babylonjs.com/) (game engine)
 - [SvelteKit](https://kit.svelte.dev/) (meta-framework)
 
+The service worker caches assets as they are requested; it does not download the
+entire game for offline use during installation.
+On mobile, distant world models are released from memory and loaded again when
+the player returns nearby.
+
 
 ### Assets
 All 3d and 2d assets are contributions from artists. 

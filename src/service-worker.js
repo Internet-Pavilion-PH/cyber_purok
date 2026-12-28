@@ -10,16 +10,6 @@ const ASSETS = [
 	...files // everything in `static`
 ];
 
-self.addEventListener('install', (event) => {
-	// Create a new cache and add all files to it
-	async function addFilesToCache() {
-		const cache = await caches.open(CACHE);
-		await cache.addAll(ASSETS);
-	}
-
-	event.waitUntil(addFilesToCache());
-});
-
 self.addEventListener('activate', (event) => {
 	// Remove previous cached data from disk
 	async function deleteOldCaches() {
@@ -39,7 +29,7 @@ self.addEventListener('fetch', (event) => {
 		const url = new URL(event.request.url);
 		const cache = await caches.open(CACHE);
 
-		// `build`/`files` can always be served from the cache
+		// Serve previously requested build and static assets from the cache.
 		if (ASSETS.includes(url.pathname)) {
 			const response = await cache.match(url.pathname);
 
@@ -61,7 +51,7 @@ self.addEventListener('fetch', (event) => {
 
 			// Only cache HTTP/HTTPS requests, skip chrome-extension and other schemes
 			if (response.status === 200 && url.protocol.startsWith('http')) {
-				cache.put(event.request, response.clone());
+				event.waitUntil(cache.put(event.request, response.clone()));
 			}
 
 			return response;

@@ -80,7 +80,7 @@ export function resetGameCameraToTarget(
 }
 
 export function configureThirdPersonCamera(
-camera: BABYLON.ArcRotateCamera,
+  camera: BABYLON.ArcRotateCamera,
   target: BABYLON.Vector3,
 ) {
   camera.lowerAlphaLimit = null;
@@ -128,13 +128,104 @@ export function focusCameraOn(camera: BABYLON.ArcRotateCamera, point: { x: numbe
   const target = new BABYLON.Vector3(point.x, 0, point.z);
   camera.setTarget(target);
   camera.target.copyFrom(target);
+}
 
-  const horizontal = camera.radius * Math.cos(camera.beta);
-  camera.position = target.add(
-    new BABYLON.Vector3(
-      Math.sin(camera.alpha) * horizontal,
-      camera.radius * Math.sin(camera.beta),
-      Math.cos(camera.alpha) * horizontal,
-    ),
-  );
+export type GameCameraMode = "fixed" | "gamepad-follow" | "third-person";
+
+export type GameCameraControllerDeps = {
+  scene: BABYLON.Scene;
+  camera: BABYLON.ArcRotateCamera;
+  canvas: HTMLCanvasElement;
+  getHeroMesh: () => BABYLON.AbstractMesh | null;
+  onModeChange?: (mode: GameCameraMode) => void;
+};
+
+export function createGameCameraController(deps: GameCameraControllerDeps) {
+  let mode: GameCameraMode = "fixed";
+  let observer: BABYLON.Observer<BABYLON.Scene> | null = null;
+
+  const removeObserver = () => {
+    if (!observer) return;
+    deps.scene.onBeforeRenderObservable.remove(observer);
+    observer = null;
+  };
+
+  const resetToHero = () => {
+    const heroMesh = deps.getHeroMesh();
+    if (!heroMesh) return;
+    resetGameCameraToTarget(deps.camera, heroMesh.position.clone(), defaultGameCameraConfig);
+  };
+
+  const setFixed = () => {
+    removeObserver();
+    configureFixedGameCamera(deps.camera, deps.canvas);
+    resetToHero();
+  };
+
+  const setGamepadFollow = () => {
+    removeObserver();
+    const heroMesh = deps.getHeroMesh();
+    configureMobileFollowCamera(deps.camera, heroMesh?.position.clone() ?? deps.camera.target.clone());
+    observer = deps.scene.onBeforeRenderObservable.add(() => {
+      const nextHeroMesh = deps.getHeroMesh();
+      if (!nextHeroMesh) return;
+      deps.camera.setTarget(nextHeroMesh.position.clone());
+    });
+  };
+
+  const setThirdPerson = () => {
+    removeObserver();
+    const heroMesh = deps.getHeroMesh();
+    configureThirdPersonCamera(deps.camera, heroMesh?.position.clone() ?? deps.camera.target.clone());
+
+    observer = deps.scene.onBeforeRenderObservable.add(() => {
+      const nextHeroMesh = deps.getHeroMesh();
+      if (!nextHeroMesh) return;
+
+      const target = nextHeroMesh.absolutePosition.clone();
+      target.y += 12;
+
+      const beta = Math.PI / 3;
+      const radius = 55;
+      const horizontalDistance = radius * Math.cos(beta);
+      const forward = nextHeroMesh
+        .getDirection(BABYLON.Vector3.Forward())
+        .normalize();
+      forward.y = 0;
+      forward.normalize();
+      const backOffset = forward.scale(-horizontalDistance);
+      backOffset.y = radius * Math.sin(beta);
+
+      deps.camera.setTarget(target);
+      deps.camera.alpha = BABYLON.Scalar.NormalizeRadians(
+        Math.atan2(backOffset.z, backOffset.x),
+      );
+      deps.camera.beta = beta;
+      deps.camera.radius = radius;
+      deps.camera.position.copyFrom(target.add(backOffset));
+    });
+  };
+
+  const setMode = (nextMode: GameCameraMode) => {
+    if (mode === nextMode) {
+      if (nextMode === "fixed") resetToHero();
+      return;
+    }
+
+    mode = nextMode;
+    if (nextMode === "fixed") setFixed();
+    if (nextMode === "gamepad-follow") setGamepadFollow();
+    if (nextMode === "third-person") setThirdPerson();
+    deps.onModeChange?.(mode);
+  };
+
+  return {
+    getMode: () => mode,
+    setMode,
+    toggleThirdPerson: () => {
+      setMode(mode === "third-person" ? "fixed" : "third-person");
+    },
+    resetToHero,
+    dispose: removeObserver,
+  };
 }

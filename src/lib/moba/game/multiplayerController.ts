@@ -21,7 +21,7 @@ export type MultiplayerControllerDeps = {
   setServerConnected: (value: boolean) => void;
   setServerConnectionState: (state: MultiplayerConnectionState) => void;
   setChatMessages: (messages: ChatEntry[]) => void;
-  updateRemoteHeroes: (players: MultiplayerPlayer[], localPlayerId: string | null) => void;
+  updateRemoteHeroes: (players: RemotePlayer[], localPlayerId: string | null) => void;
   resolveOnlinePlayerName: (playerId: string, incomingName?: string) => string;
   isLocalPlayerId: (playerId: string) => boolean;
   applyLocalPlayerName: (name: string) => string;
@@ -30,7 +30,8 @@ export type MultiplayerControllerDeps = {
   showAnnouncement: (text: string, durationMs?: number) => void;
   onConnected: () => void;
   onDisconnected: () => void;
-  onGuavaUpdate: (message: { type?: string; playerId?: string; seq?: number }) => void;
+  onTransportDisconnect: () => void;
+  onGuavaUpdate: (message: import("$lib/moba/net/protocol").GuavaStateMessage | import("$lib/moba/net/protocol").GuavaPickupMessage) => void;
   persistGuavaPickup: (currentName?: string, currentGuavaCount?: number) => { guavaCount: number } | null;
   readLastHeroPosition: () => { x: number; z: number; yaw?: number } | null;
   getHero: () => Hero | null;
@@ -77,6 +78,7 @@ export const createMultiplayerController = (deps: MultiplayerControllerDeps) => 
       name: deps.playerName(),
       heroPreset: deps.getPlayerHeroPreset(),
       guavaCount: playerGuavaCount,
+      onTransportDisconnect: deps.onTransportDisconnect,
       getPosition: () => (deps.getHero()?.mesh ? deps.getHero()!.position : deps.readLastHeroPosition()),
       onWelcome: (message) => {
         deps.setLocalPlayerId(message.you);
@@ -90,14 +92,14 @@ export const createMultiplayerController = (deps: MultiplayerControllerDeps) => 
         deps.syncLocalHeroVisibility(true);
       },
       onState: (message) => {
-        const players = message.players.map((player) => ({
+        const players: RemotePlayer[] = message.players.map((player) => ({
           ...player,
           name: deps.resolveOnlinePlayerName(player.id, player.name),
           heroPreset: player.heroPreset,
           guavaCount: typeof player.guavaCount === "number" ? player.guavaCount : deps.isLocalPlayerId(player.id) ? deps.getPlayerGuavaCount() : 0,
         }));
         deps.updateRemoteHeroes(players, deps.getLocalPlayerId());
-        deps.setRemoteMarkers(toMapMarkers(players as any, deps.getLocalPlayerId()));
+        deps.setRemoteMarkers(toMapMarkers(players, deps.getLocalPlayerId()));
         syncPlayers(players.map((player) => {
           if (deps.isLocalPlayerId(player.id)) deps.applyLocalPlayerName(player.name);
           return {

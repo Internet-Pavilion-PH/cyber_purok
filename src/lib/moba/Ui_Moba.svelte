@@ -99,7 +99,7 @@
 
 <div class="moba-ui" aria-label="MOBA heads-up display">
   <GameClock seconds={gameSeconds} />
-  <MessagePanel seconds={gameSeconds} announcement={announcement} />
+  <MessagePanel seconds={gameSeconds} announcement={announcement} {chatMessages} />
 
   <div class="minimap-group">
     <MinimapPanel
@@ -113,7 +113,7 @@
     />
 
     <div class="chat-stack">
-      <ChatPanel chatMessages={chatMessages} onChatSend={onChatSend} />
+      <ChatPanel onChatSend={onChatSend} />
     </div>
   </div>
 

@@ -1,44 +1,25 @@
 {
   "worldModels": {
     "fountain": { "file": "Fountain.glb", "position": [-342, 1, -385], "scale": 3, "collidable": true },
-    
     "WP1-standee": { "file": "standee-opt.glb", "position": [-391, 1, -305], "scale": 25, "rotationY": "Math.PI / 1" },
-    
     "crate1": { "file": "crate.glb", "position": [-90, 1, -289], "scale": 50, "rotationY": "Math.PI / 4" },
-    "ghostwhisper1": { "file": "kolown-build.glb", "position": [-6, 10, -377], "scale": 300, "rotationY": "Math.PI / -1.25", "soundTitle": "tinidorKutsara" },
-    "ghostwhisper2a": { "file": "gw.glb", "position": [-119, 10, -249], "scale": 3, "rotationY": "Math.PI / 2", "soundTitle": "pikahiBirahiChachahi" },
-    "aninipot": { "file": "aninipot-crate-glow.glb", "position": [-63, 1, -208], "scale": 60, "rotationY": "Math.PI / -1" },
-    "ghostwhisper2b": { "file": "gw.glb", "position": [91, 10, -354], "scale": 3, "rotationY": "Math.PI / -1" },
-
+    "ghostwhisper2a": { "file": "gw.glb", "position": [304, 10, 393], "scale": 4, "rotationY": "Math.PI / 1", "soundTitle": "pikahiBirahiChachahi" },
+    "aninipot": { "file": "aninipot-crate-glow.glb", "position": [388, 1, 400], "scale": 60, "rotationY": "Math.PI / 1" },
     "TVfranco": { "file": "tv-franco-opt.glb", "position": [-201, 1, -68], "scale": 71, "rotationY": "Math.PI / -1" },
-    
     "TVgab": { "file": "tv-gab-opt.glb", "position": [-413, 1, 155], "scale": 81, "rotationY": "Math.PI / -1.25" },
-    
     "crateLuyo1": { "file": "crate.glb", "position": [-263, 1, -91], "scale": 50, "rotationY": "Math.PI / -1.5" },
     "crateLuyo2": { "file": "crate.glb", "position": [-328, 1, -94], "scale": 50, "rotationY": "Math.PI / 2" },
     "crateLuyo3": { "file": "crate.glb", "position": [-410, 1, -11], "scale": 50, "rotationY": "Math.PI / -.5" },
-    
     "crate4": { "file": "crate.glb", "position": [154, 1, -390], "scale": 50, "rotationY": "Math.PI / -3" },
-
     "WP2-conch": { "file": "Conch1.glb", "position": [-450, 100, 338], "scale": 400},
-
-    "bridgestatue1": { "file": "roger.glb", "position": [-106, 1, -73], "scale": 4, "rotationY": "Math.PI / 2" },
-    "bridgestatue1b": { "file": "roger.glb", "position": [108, 1, 50], "scale": 4, "rotationY": "Math.PI / -2" },
-    
-    "WP3-kirk": { "file": "JoelTower.glb", "position": [-171, -2, 398], "scale": 90, "rotationY": "Math.PI / -2" },
-
-    "bukid": { "file": "bukid.glb", "position": [260, 1, 374], "scale": 800, "rotationY":"Math.PI / 4"},
-    "cottage": { "file": "cottage.glb", "position": [260, 1, 374], "scale": 1 },
+    "bridgestatue1": { "file": "roger.glb", "position": [-96, 1, -100], "scale": 2, "rotationY": "Math.PI / 2" },
+    "WP3-kirk": { "file": "JoelTower.glb", "position": [111, -3, 109], "scale": 50, "rotationY": "Math.PI / -2" },
     "salawakiIsda": { "file": "salawaki_isda-optimized.glb", "position": [226, 0, -261], "scale": 0.4, "rotationY": "Math.PI / -2.5" },
-    "fountain2": { "file": "Fountain.glb", "position": [266, 1, 292], "scale": 3, "soundTitle": "fieldAmbient", "collidable": true },
-    "basketStore": { "file": "Yellowbasketstore.glb", "position": [410, 1, 304], "scale": 3 },
-    "zebra": { "file": "zebra.glb", "position": [406, 1, -187], "scale": 20 },
-    "salawaki1": { "file": "salawaki.glb", "position": [-186, 10, 135], "scale": 0.75, "rotationY": "Math.PI / -2.5" },
+    "basketStore": { "file": "Yellowbasketstore.glb", "position": [-214, 1, -367], "scale": 3 },
+    "zebra": { "file": "zebra.glb", "position": [-281, 1, -440], "scale": 20 },
+    "salawaki1": { "file": "salawaki.glb", "position": [-186, 10, 135], "scale": 0.75, "rotationY": "Math.PI / -2.5" }
     
-
-    "signofthetimes-glow": { "file": "signofthetimes-glow-opt.glb", "position": [230, 1, 62], "scale": 170, "rotationY": "Math.PI / -2.5" },
-
-    "floorplan": { "file": "manilalights-opt.glb", "position": [-37, 1, 226], "scale": 22, "rotationY": "Math.PI / 1"}
+   
   },
   
   "trees": [
@@ -133,39 +114,8 @@
       "height": 30,
       "name": "Luyo9",
       "alpha": 0.96
-    },
-    {
-     "texture": "/images/texture/rhaz.png",
-      "start": [-34, 25, 285],
-      "end": [-8, 35, 314],
-      "height": 30,
-      "name": "rhaz-placeholder",
-      "alpha": 0.95
-    },
-    {
-     "texture": "/images/texture/tona.png",
-      "start": [-34, 5, 234],
-      "end": [-34, 15, 256],
-      "height": 15,
-      "name": "tona-placeholder",
-      "alpha": 0.95
-    },
-    {
-     "texture": "/images/texture/shara_merged.png",
-      "start": [19, 25, 312],
-      "end": [31, 35, 312],
-      "height": 42,
-      "name": "sharaTV",
-      "alpha": 0.95
-    },
-    {
-     "texture": "/images/texture/logo-manilalights.png",
-      "start": [128, 30, 178],
-      "end": [172, 30, 227],
-      "height": 30,
-      "name": "logo",
-      "alpha": 0.95
     }
+   
   ],
 
   "towers": [

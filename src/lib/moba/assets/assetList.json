@@ -25,6 +25,12 @@
   },
   {
     "kind": "mesh",
+    "name": "salawaki",
+    "rootUrl": "/heroes/",
+    "fileName": "salawaki_hero.glb"
+  },
+  {
+    "kind": "mesh",
     "name": "Fountain",
     "rootUrl": "/world/",
     "fileName": "Fountain.glb"

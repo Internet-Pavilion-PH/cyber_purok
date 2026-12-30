@@ -27,5 +27,19 @@
       "e": "E",
       "r": "R"
     }
+  },
+  "salawaki": {
+    "modelUrl": "/heroes/",
+    "fileName": "salawaki_hero.glb",
+    "modelScale": 0.4,
+    "headOffsetY": 70,
+    "idleAnimationName": "Stand",
+    "walkAnimationName": "WALK",
+    "skillAnimations": {
+      "q": "mixamo_arms hiphop dancing",
+      "w": "mixamo_arms hiphop dancing.002",
+      "e": "E",
+      "r": "R"
+    }
   }
 }

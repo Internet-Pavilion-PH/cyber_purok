@@ -58,18 +58,12 @@
           required
         />
 
-        <div class="hero-picker" aria-label="Choose hero">
+        <label for="hero-picker">Choose hero</label>
+        <select id="hero-picker" bind:value={selectedHero}>
           {#each Object.keys(HERO_PRESETS) as preset}
-            <button
-              type="button"
-              class:selected={selectedHero === preset}
-              class="hero-choice"
-              onclick={() => (selectedHero = preset as HeroPresetName)}
-            >
-              {preset}
-            </button>
+            <option value={preset}>{preset}</option>
           {/each}
-        </div>
+        </select>
 
         <button class="enter-button" type="submit">Enter</button>
         <!-- <button class="back-button" type="button" onclick={() => (isChoosingName = false)}>
@@ -158,31 +152,21 @@
     gap: 1.1rem;
   }
 
-  .hero-picker {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
-  }
-
-  .hero-choice {
-    appearance: none;
+  .enter-form select {
     border: 1px solid rgba(95, 227, 139, 0.55);
-    border-radius: 999px;
-    background: transparent;
-    color: rgba(174, 227, 123, 0.88);
-    padding: 0.65rem 0.75rem;
+    background: #000000;
+    color: #ebfff1;
+    padding: 0.8rem 1rem;
     font: inherit;
-    font-size: 0.82rem;
+    font-size: 16px;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   }
 
-  .hero-choice.selected {
-    background: rgba(95, 227, 139, 0.12);
-    border-color: rgba(95, 227, 139, 0.9);
-    color: #ebfff1;
+  .enter-form select:focus-visible {
+    outline: 2px solid #5fe38b;
+    outline-offset: 2px;
   }
 
   .enter-form .enter-button {

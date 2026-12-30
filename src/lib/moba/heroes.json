@@ -1,7 +1,7 @@
 {
   "chef": {
     "modelUrl": "/heroes/",
-    "fileName": "chef.glb",
+    "fileName": "chef2.glb",
     "modelScale": 10,
     "headOffsetY": 2.5,
     "headOffsetX": 0,

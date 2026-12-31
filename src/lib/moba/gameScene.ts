@@ -26,6 +26,7 @@ import { CAMERA_EDGE_INSET, GROUND_SIZE, HERO_START } from "./constants";
 
 import { GuavaHunt } from "./gameplay/guavaHunt";
 import { createAssetLoader } from "./assets/assetLoader";
+import { TanodDisplay } from "./entities/creeps";
 
 export type GameSceneOptions = {
   engine: BABYLON.Engine;
@@ -148,6 +149,8 @@ export const createGameScene = (options: GameSceneOptions) => {
   );
   hero.updateDisplayName(playerName);
   remoteHeroes.setLocalHero(hero);
+  const tanodDisplay = new TanodDisplay(scene);
+  scene.onDisposeObservable.add(() => tanodDisplay.dispose());
 
   const guavaHunt = new GuavaHunt(scene, { onCollected: options.onGuavaCollected ?? undefined });
 
@@ -202,5 +205,5 @@ export const createGameScene = (options: GameSceneOptions) => {
     options.onAfterHeroUpdate(hero);
   });
 
-  return { scene, camera, arena, hero, guavaHunt };
+  return { scene, camera, arena, hero, guavaHunt, tanodDisplay };
 };

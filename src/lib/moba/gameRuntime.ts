@@ -4,6 +4,7 @@ import type { Hero } from "$lib/moba/entities/hero";
 import type { HeroPresetName } from "$lib/moba/entities/heroConfig";
 import type { RemoteHeroes } from "$lib/moba/entities/remoteHeroes";
 import { createGameScene } from "$lib/moba/gameScene";
+import type { TanodDisplay } from "$lib/moba/entities/creeps";
 
 export type GameRuntimeDeps = {
   canvas: HTMLCanvasElement;
@@ -26,6 +27,7 @@ export type GameRuntimeDeps = {
     arena: any;
     hero: Hero;
     guavaHunt: any;
+    tanodDisplay: TanodDisplay;
   }) => void;
   onFpsUpdate?: (fps: number) => void;
   onResize?: () => void;

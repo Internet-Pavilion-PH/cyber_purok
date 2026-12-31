@@ -18,6 +18,9 @@ entire game for offline use during installation.
 On mobile, distant world models are released from memory and loaded again when
 the player returns nearby.
 
+Tanod patrols require an arena server that sends tanod state. For local
+development, start the server and set `VITE_ARENA_SOCKET_URL` to its `/moba`
+WebSocket URL before starting the client.
 
 ### Assets
 All 3d and 2d assets are contributions from artists. 

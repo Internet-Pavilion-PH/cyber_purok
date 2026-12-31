@@ -22,6 +22,7 @@ export type MultiplayerControllerDeps = {
   setServerConnectionState: (state: MultiplayerConnectionState) => void;
   setChatMessages: (messages: ChatEntry[]) => void;
   updateRemoteHeroes: (players: RemotePlayer[], localPlayerId: string | null) => void;
+  updateTanods: (tanods: import("$lib/moba/net/protocol").TanodState[]) => void;
   resolveOnlinePlayerName: (playerId: string, incomingName?: string) => string;
   isLocalPlayerId: (playerId: string) => boolean;
   applyLocalPlayerName: (name: string) => string;
@@ -46,6 +47,7 @@ export const createMultiplayerController = (deps: MultiplayerControllerDeps) => 
   let socket: MultiplayerSocket | null = null;
   let currentPlayers: MultiplayerPlayer[] = [];
   let currentChatMessages: ChatEntry[] = [];
+  let warnedMissingTanods = false;
 
   const syncPlayers = (players: MultiplayerPlayer[]) => {
     currentPlayers = players;
@@ -58,6 +60,7 @@ export const createMultiplayerController = (deps: MultiplayerControllerDeps) => 
   };
 
   const connect = () => {
+    warnedMissingTanods = false;
     deps.setServerConnectionState("connecting");
     const clientUserId = crypto.randomUUID ? crypto.randomUUID() : `player-${Date.now()}`;
     deps.setClientUserId(clientUserId);
@@ -92,6 +95,11 @@ export const createMultiplayerController = (deps: MultiplayerControllerDeps) => 
         deps.syncLocalHeroVisibility(true);
       },
       onState: (message) => {
+        if (message.tanods) deps.updateTanods(message.tanods);
+        else if (!warnedMissingTanods) {
+          warnedMissingTanods = true;
+          console.warn("Server does not provide tanod state; deploy the updated arena server.");
+        }
         const players: RemotePlayer[] = message.players.map((player) => ({
           ...player,
           name: deps.resolveOnlinePlayerName(player.id, player.name),
@@ -146,6 +154,7 @@ export const createMultiplayerController = (deps: MultiplayerControllerDeps) => 
         deps.onGuavaUpdate(message);
       },
       onClose: () => {
+        deps.updateTanods([]);
         deps.setSocket(null);
         deps.onDisconnected();
         deps.setServerConnected(false);

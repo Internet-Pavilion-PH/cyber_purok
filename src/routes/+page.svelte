@@ -30,6 +30,7 @@
   import Ui_Moba from "$lib/moba/Ui_Moba.svelte";
   import GameIntroScene from "$lib/components/GameIntroScene.svelte";
   import type { GuavaHunt } from "$lib/moba/gameplay/guavaHunt";
+  import type { TanodDisplay } from "$lib/moba/entities/creeps";
   import { createGameLifecycle, type GameLifecycle } from "$lib/moba/gameLifecycle";
 
 
@@ -91,6 +92,7 @@
   let hero: Hero | null = null;
   let heroMesh: BABYLON.AbstractMesh | null = null;
   let guavaHuntInstance = $state<GuavaHunt | null>(null);
+  let tanodDisplay: TanodDisplay | null = null;
   let currentTarget: BABYLON.Vector3 | null = null;
   let mobileMoveVector = { x: 0, y: 0 };
 
@@ -202,6 +204,7 @@
     setServerConnectionState: (state) => (serverConnectionState = state),
     setChatMessages: (messages) => (chatMessages = messages),
     updateRemoteHeroes: (players, localPlayerIdValue) => remoteHeroes.sync(players, localPlayerIdValue),
+    updateTanods: (tanods) => tanodDisplay?.sync(tanods),
     resolveOnlinePlayerName,
     isLocalPlayerId,
     applyLocalPlayerName,
@@ -215,6 +218,7 @@
       guavaHuntInstance?.setLocalFallbackMode();
     },
     onTransportDisconnect: () => {
+      tanodDisplay?.sync([]);
       if (!hero?.mesh) return;
       writeLastHeroPosition({
         x: hero.position.x,
@@ -365,6 +369,7 @@
         gameGroundMaterial = runtime.arena.gameGroundMaterial;
         hero = runtime.hero;
         guavaHuntInstance = runtime.guavaHunt;
+        tanodDisplay = runtime.tanodDisplay;
         gameCameraController = createGameCameraController({
           scene: runtime.scene,
           camera: runtime.camera,
@@ -385,6 +390,7 @@
     return () => {
       multiplayerController.close();
       cleanupRuntime();
+      tanodDisplay = null;
       gameCameraController?.dispose();
       gameCameraController = null;
       keyboardController?.dispose();

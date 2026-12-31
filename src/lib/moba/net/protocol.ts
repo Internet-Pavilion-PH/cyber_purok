@@ -17,9 +17,18 @@ export type WelcomeMessage = {
   spawnZ?: number;
 };
 
+export type TanodState = {
+  id: string;
+  leader: boolean;
+  x: number;
+  z: number;
+  yaw: number;
+};
+
 export type StateMessage = {
   type: "state";
   players: ArenaPlayer[];
+  tanods?: TanodState[];
 };
 
 export type PresenceMessage = {
@@ -138,7 +147,16 @@ export function parseSocketMessage(raw: string): SocketMessage | null {
 
     if (type === "state" && Array.isArray(data.players)) {
       const players = data.players.map(parseArenaPlayer).filter((value): value is ArenaPlayer => value !== null);
-      if (players.length === data.players.length) {
+      if (players.length === data.players.length && (data.tanods === undefined || Array.isArray(data.tanods))) {
+        if (Array.isArray(data.tanods)) {
+          const tanods: TanodState[] = [];
+          for (const tanod of data.tanods) {
+            if (!isObject(tanod) || typeof tanod.id !== "string" || typeof tanod.leader !== "boolean" ||
+                !isFiniteNumber(tanod.x) || !isFiniteNumber(tanod.z) || !isFiniteNumber(tanod.yaw)) return null;
+            tanods.push({ id: tanod.id, leader: tanod.leader, x: tanod.x, z: tanod.z, yaw: tanod.yaw });
+          }
+          return { type: "state", players, tanods };
+        }
         return { type: "state", players };
       }
       return null;

@@ -1,7 +1,6 @@
 import * as BABYLON from "@babylonjs/core";
 import worldDecorData from "../worldDecorData.json";
 import { Tower } from "../entities/tower";
-import { Creep } from "../entities/creeps";
 import { Fence, type FencePoint } from "./fence";
 import { TreeSprites } from "./treeSprites";
 import { Stone } from "./stone";
@@ -56,11 +55,6 @@ const FENCES = Array.isArray(worldDecor.fences) ? worldDecor.fences : [];
 const WORLD_MODELS = worldDecor.worldModels as Record<string, WorldModel>;
 
 const BOARD_UPS : BoardUpSpec[] = worldDecor.boardUps;
-
-/**  Make creeps emerge from cottages **/
-const BLUE_BASE = new BABYLON.Vector3(290, 0, 290);
-const RED_BASE = new BABYLON.Vector3(-342, 0, -385);
-const CREEP_SPAWN_DELAY_MS = 20000;
 
 /** Makes an explicit barrier solid so heroes can't walk through it. */
 const makeSolidBarrier = (node: BABYLON.TransformNode) => {
@@ -139,10 +133,5 @@ export const buildWorldDecor = (
       alpha,
     });
   }
-  // Blue base pushes a creep lane toward the red base after a delay, with each creep staggering by 10s.
-  window.setTimeout(() => {
-    Creep.spawnGroup(scene, BLUE_BASE, RED_BASE, 3, 5, 10000);
-  }, CREEP_SPAWN_DELAY_MS);
-
   return { models };
 };

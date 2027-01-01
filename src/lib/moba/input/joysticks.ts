@@ -58,8 +58,15 @@ export function createGamepadController(
     if (!connected) onConnectionChange?.(true);
     connected = true;
 
-    let x = applyDeadZone(gamepad.axes[0] ?? 0);
-    let y = -applyDeadZone(gamepad.axes[1] ?? 0);
+    // let x = applyDeadZone(gamepad.axes[0] ?? 0);
+    // let y = -applyDeadZone(gamepad.axes[1] ?? 0);
+
+    const isStandard = gamepad.mapping === "standard";
+    const hatX = isStandard ? 0 : applyDeadZone(gamepad.axes[6] ?? 0);
+    const hatY = isStandard ? 0 : applyDeadZone(gamepad.axes[7] ?? 0);
+
+    let x = hatX || applyDeadZone(gamepad.axes[0] ?? 0);
+    let y = -(hatY || applyDeadZone(gamepad.axes[1] ?? 0));
 
     if (buttonPressed(gamepad.buttons[12])) y = 1;
     if (buttonPressed(gamepad.buttons[13])) y = -1;
